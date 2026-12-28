@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELZIN Playlist</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b09;color:white;font-family:Arial,sans-serif;padding-bottom:170px}
+header{padding:25px;background:#101812;border-bottom:1px solid #1d2b21}
+.logo{font-size:26px;font-weight:bold}
+.logo span{color:#1ed760}
+main{padding:20px;max-width:850px;margin:auto}
+.hero{padding:30px;border-radius:18px;background:linear-gradient(120deg,#1b6636,#102015)}
+.hero h1{font-size:38px;margin:10px 0}
+.hero small{letter-spacing:1.5px;color:#b8e5c7}
+.hero p{color:#d3e4d8;margin:0}
+button{cursor:pointer;font-family:inherit}
+.tabs{display:flex;gap:10px;margin:22px 0}
+.tabs button{padding:12px 18px;border:0;border-radius:25px;background:#19251d;color:white;transition:background .2s}
+.tabs button:hover{background:#233329}
+.tabs button.active{background:#1ed760;color:black;font-weight:bold}
+input[type="text"],#search{width:100%;padding:14px 18px;border-radius:25px;border:1px solid #26362b;background:#19251d;color:white;margin-bottom:20px;font-size:15px;outline:none}
+#search:focus{border-color:#1ed760}
+h2{margin:10px 0 14px;font-size:22px}
+.song{padding:14px 12px;border-bottom:1px solid #263229;display:flex;justify-content:space-between;gap:12px;align-items:center;border-left:3px solid transparent;transition:background .15s,border-color .15s}
+.song:hover{background:#142118}
+.song.active{background:#16291c;border-left-color:#1ed760}
+.song.active strong{color:#1ed760}
+.song-info{flex:1;min-width:0;cursor:pointer}
+.song strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song small{display:block;color:#9ba99e;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.attach-btn{background:#1c2d22;border:1px solid #2e4535;color:#cde4d4;font-size:12px;padding:6px 10px;border-radius:16px;transition:background .15s}
+.attach-btn:hover{background:#274030;color:white}
+.play-btn{background:none;border:0;color:#1ed760;font-size:20px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.play-btn:hover{background:#1f3526}
+.player{position:fixed;bottom:0;left:0;right:0;background:#142019;padding:14px 18px 16px;text-align:center;border-top:1px solid #344438;z-index:10}
+.player-inner{max-width:850px;margin:auto}
+#current{font-size:14px;font-weight:bold;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.controls{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:10px}
+.controls button{border:0;border-radius:50%;width:40px;height:40px;background:#223328;color:white;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.controls button:hover{background:#2e4536}
+.controls button.main-play{width:46px;height:46px;background:#1ed760;color:#080b09;font-size:18px;font-weight:bold}
+.controls button.main-play:hover{background:#2ae46d}
+.controls button.player-attach{width:auto;padding:0 14px;border-radius:20px;font-size:12px;height:36px;background:#1c2d22;border:1px solid #2e4535;color:#cde4d4}
+audio{width:100%;height:32px}
+#toast{position:fixed;bottom:165px;left:50%;transform:translateX(-50%) translateY(12px);background:#1b2e22;color:#e6f6ec;border:1px solid #1ed760;padding:10px 18px;border-radius:24px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;max-width:90%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header><div class="logo">ELZIN <span>Playlist</span></div></header>
+<main>
+<section class="hero">
+<small>YOUR MUSIC WORLD</small>
+<h1>ELZIN Playlist</h1>
+<p>Listen to your favorite music.</p>
+</section>
+<div class="tabs">
+<button class="active" onclick="showList(0,this)">ELZIN Playlist</button>
+<button onclick="showList(1,this)">🌅 SUNSET</button>
+</div>
+<input id="search" placeholder="Qo‘shiq qidirish..." oninput="render()">
+<h2 id="heading">ELZIN Playlist</h2>
+<div id="songs"></div>
+</main>
+
+<div id="toast"></div>
+<input type="file" id="fileInput" accept="audio/*" style="display:none">
+
+<div class="player">
+<div class="player-inner">
+<div id="current">ELZIN Playlist — Qo‘shiq tanlang</div>
+<div class="controls">
+<button onclick="prevSong()" title="Oldingi">⏮</button>
+<button class="main-play" id="playPauseBtn" onclick="togglePlay()" title="Ijro etish / To‘xtatish">▶</button>
+<button onclick="nextSong()" title="Keyingi">⏭</button>
+<button class="player-attach" onclick="attachCurrentAudio()">+ Audio ulash</button>
+</div>
+<audio id="audio" controls></audio>
+</div>
+</div>
+
+<script>
+const lists=[
+[
+["TheGoodVibe","Jane! (Hoodtrap)"],
+["Ariana Grande","Bye Bye (ft. Chris Brown)"],
+["DAKOOKA","Умри, если меня не любишь"],
+["YuuLyrics","I wanna be yours x Ilomilo"],
+["Suki Waterhouse","Good Looking"],
+["Kryd","Titanium"],
+["autumn frequency","abdul beahan"],
+["Harry Styles","As it was (slowed)"],
+["Lana Del Rey","Brooklyn Baby"],
+["ROSEWOOD SWING","LATELY"],
+["Wynella Kingsford","Born to Rise Again"],
+["spedupaudios","Dido - Thank You"],
+["EPIC iGO","SOUL WITHIN DREAMCORE"],
+["HARDSTYLE DEMON ASCEND","Play Hard"],
+["Neoair","Into You X bye"],
+["MIIA","Dynasty"],
+["Hotel Ugly","Shut up My Moms Calling"],
+["DVSPAIR","EASY MONEY"],
+["Hellboy","Nuts (feat. Lil Skil)"],
+["Alan Walker","Faded"],
+["ravyn lenae","love me not"],
+["Music Terminal","She's Crazy But She's..."],
+["2 Phut Hon Remix","Wang Meng x Tizh Remix"],
+["Arctic Monkeys","505"],
+["Cuntsniffer","Meant To Be"],
+["Wejoell","Paparazzi"],
+["Release - Topic","Nuts"],
+["Gigi Perez","Sailor Song"],
+["Eyedress & Dent May","Something About You"],
+["TK","Unravel"],
+["David Kushner","Daylight"],
+["Billie Eilish","WILDFLOWER"],
+["Trippie Redd, Diplo","Wish"],
+["The Ronettes","Be My Baby"],
+["The Vibe Guide","HEAVENLY JUMPSTYLE"],
+["Nafeesisboujee","Stephanie"],
+["DJ아승 DJASHENG","Illusionary Daytime"],
+["November","Toxi$"],
+["twenty one pilots","Doubt"],
+["Noma'lum ijrochi","Anime Lifestyle - Obito"],
+["The Neighbourhood","Softcore"],
+["Христина Соловій","Тримай"],
+["Lana Del Rey","Cinnamon Girl"],
+["HIM","Join Me In Death"],
+["Ravyn Lenae","Love Me Not"],
+["SAD SONG","Chandelier x impossible"],
+["Keane","Somewhere Only We Know"],
+["Glee","Survivor / I Will Survive"],
+["Katy Perry","The One That Got Away"],
+["Saint Avangeline","Lilith"],
+["James Arthur","Car's Outside"]
+],
+[
+["Hotel Ugly","Shut up My Moms Calling"],
+["suptune","Interlude 2021"],
+["TV Girl","Loving Machine"],
+["Jas-ti-ne Villanueva","love f..."],
+["Harry Styles","Coming Up Roses"],
+["shonci, DJ DYLANFK","TOMANO KATUKADA"],
+["pucho ; mia ; cristy","non mi innamorerò"],
+["Her's","Harvey"],
+["VACATIONS","TELEPHONES"],
+["faye webster","kingston"],
+["Strawberry Guy","Mrs Magic"],
+["Alan Silvestri","Seeing Is Believing"],
+["Bertha Tillman","Oh My Angel"],
+["Zach Templar","missin something"],
+["Mild High Club","Homage"],
+["Mac DeMarco","Freaking Out the Neighborhood"],
+["Mac DeMarco","My Kind of Woman"],
+["Mac DeMarco","Let My Baby Stay"],
+["d4vd","Here With Me"],
+["Vacations","Young, Young"],
+["Matt Martians","An Eater"],
+["zombiwebz","im so blue for you"],
+["Malcolm Todd","Lovebird"],
+["Malcolm Todd","4Me 4Me"],
+["Malcolm Todd","Roommates"],
+["Malcolm Todd","Earrings"],
+["MisterStereo","The Minx"],
+["DENKI SAMA","Moonlight Romance"],
+["Siggerr","Turned Away"],
+["Mac DeMarco","For the First Time"],
+["Michael Jackson","Heaven Can Wait"],
+["The Neighbourhood","Reflections"],
+["late night drive home","stress relief"],
+["Los Retros","Someone To Spend Time With"],
+["good morning","warned you"],
+["Good Morning","$10"],
+["Djo & Maya Hawke","End of Beginning x Missing Out"],
+["rex orange county","pluto projector"],
+["Housecall","Mystery Girl"]
+]
+];
+
+let selected = 0;
+let activeList = null;
+let activeIndex = null;
+let pendingAttach = null;
+const audioSources = {};
+const audio = document.getElementById('audio');
+const fileInput = document.getElementById('fileInput');
+const playPauseBtn = document.getElementById('playPauseBtn');
+let toastTimer = null;
+
+function songKey(listIdx, idx){
+  return listIdx + ':' + idx;
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function showList(n, btn){
+  selected = n;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('heading').textContent = n ? 'SUNSET' : 'ELZIN Playlist';
+  render();
+}
+
+function render(){
+  const q = document.getElementById('search').value.toLowerCase();
+  const box = document.getElementById('songs');
+  box.innerHTML = '';
+  lists[selected].forEach((s, i) => {
+    if(!(s[0] + ' ' + s[1]).toLowerCase().includes(q)) return;
+    const isActive = (activeList === selected && activeIndex === i);
+    const hasAudio = !!audioSources[songKey(selected, i)];
+
+    const div = document.createElement('div');
+    div.className = 'song' + (isActive ? ' active' : '');
+
+    const info = document.createElement('div');
+    info.className = 'song-info';
+    info.onclick = () => selectAndPlay(selected, i);
+
+    const title = document.createElement('strong');
+    title.textContent = s[1];
+    const artist = document.createElement('small');
+    artist.textContent = s[0] + (hasAudio ? ' • Audio ulangan' : '');
+    info.append(title, artist);
+
+    const actions = document.createElement('div');
+    actions.className = 'song-actions';
+
+    const attachBtn = document.createElement('button');
+    attachBtn.className = 'attach-btn';
+    attachBtn.textContent = hasAudio ? 'O‘zgartirish' : '+ Audio ulash';
+    attachBtn.onclick = (e) => {
+      e.stopPropagation();
+      openAttachDialog(selected, i);
+    };
+
+    const btn = document.createElement('button');
+    btn.className = 'play-btn';
+    btn.textContent = (isActive && !audio.paused) ? '⏸' : '▶';
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      selectAndPlay(selected, i);
+    };
+
+    actions.append(attachBtn, btn);
+    div.append(info, actions);
+    box.append(div);
+  });
+}
+
+function selectAndPlay(listIdx, idx){
+  const s = lists[listIdx][idx];
+  const key = songKey(listIdx, idx);
+  activeList = listIdx;
+  activeIndex = idx;
+  document.getElementById('current').textContent = s[1] + ' — ' + s[0];
+
+  if(audioSources[key]){
+    if(audio.src !== audioSources[key]){
+      audio.src = audioSources[key];
+    }
+    audio.play().catch(() => {});
+  } else {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    showToast('Bu qo‘shiq uchun "+ Audio ulash" tugmasi orqali fayl tanlang.');
+  }
+  render();
+}
+
+function togglePlay(){
+  if(activeList === null || activeIndex === null){
+    selectAndPlay(selected, 0);
+    return;
+  }
+  const key = songKey(activeList, activeIndex);
+  if(!audioSources[key]){
+    showToast('Avval "+ Audio ulash" orqali audio fayl ulang.');
+    return;
+  }
+  if(audio.paused){
+    audio.play().catch(() => {});
+  } else {
+    audio.pause();
+  }
+}
+
+function prevSong(){
+  const listIdx = activeList !== null ? activeList : selected;
+  const total = lists[listIdx].length;
+  const idx = activeIndex !== null ? (activeIndex - 1 + total) % total : 0;
+  selectAndPlay(listIdx, idx);
+}
+
+function nextSong(){
+  const listIdx = activeList !== null ? activeList : selected;
+  const total = lists[listIdx].length;
+  const idx = activeIndex !== null ? (activeIndex + 1) % total : 0;
+  selectAndPlay(listIdx, idx);
+}
+
+function openAttachDialog(listIdx, idx){
+  pendingAttach = {listIdx, idx};
+  fileInput.value = '';
+  fileInput.click();
+}
+
+function attachCurrentAudio(){
+  if(activeList === null || activeIndex === null){
+    openAttachDialog(selected, 0);
+  } else {
+    openAttachDialog(activeList, activeIndex);
+  }
+}
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file || !pendingAttach) return;
+  const {listIdx, idx} = pendingAttach;
+  const key = songKey(listIdx, idx);
+  if(audioSources[key]) URL.revokeObjectURL(audioSources[key]);
+  audioSources[key] = URL.createObjectURL(file);
+  activeList = listIdx;
+  activeIndex = idx;
+  const s = lists[listIdx][idx];
+  document.getElementById('current').textContent = s[1] + ' — ' + s[0];
+  audio.src = audioSources[key];
+  audio.play().catch(() => {});
+  showToast('Audio ulandi: ' + file.name);
+  pendingAttach = null;
+  render();
+});
+
+audio.addEventListener('play', () => {
+  playPauseBtn.textContent = '⏸';
+  render();
+});
+audio.addEventListener('pause', () => {
+  playPauseBtn.textContent = '▶';
+  render();
+});
+audio.addEventListener('ended', () => nextSong());
+
+render();
+</script>
+</body>
+</html>
